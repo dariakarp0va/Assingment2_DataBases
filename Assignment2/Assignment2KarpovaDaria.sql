@@ -78,6 +78,36 @@ where orders_in_2023 >= 10
 group by orders_in_2023, absolute_last_order_date, name, surname, email, product_category
 order by orders_in_2023 desc, absolute_last_order_date desc;
 
+Set enable_seqscan  = OFF;
+Set enable_nestloop  = ON;
+Explain analyse
+Select
+    c.name,
+    c.surname,
+    c.email,
+    p.product_category,
+    (select COUNT(*)
+     from opt_orders o_count
+     where o_count.client_id = c.id
+       and o_count.order_date >= '2023-01-01'
+       and o_count.order_date <= '2023-12-31') AS orders_in_2023,
+    (select MAX(o_last.order_date)
+     from opt_orders o_last
+     where o_last.client_id = c.id) AS absolute_last_order_date
+from opt_clients c
+join opt_orders o ON c.id = o.client_id
+join opt_products p ON o.product_id = p.product_id
+Where c.status = 'active'
+  and  p.product_category IN ('Category1', 'Category3')
+  and (select COUNT(*)
+     from opt_orders o_count
+     where o_count.client_id = c.id
+       and o_count.order_date >= '2023-01-01'
+       and o_count.order_date <= '2023-12-31') >= 10
+group by c.id, c.name, c.surname, c.email, p.product_category
+order by orders_in_2023 desc, absolute_last_order_date desc;
+
+
 
 
 
